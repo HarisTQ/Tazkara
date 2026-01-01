@@ -1,0 +1,143 @@
+services:
+  # Redis for job queuing
+  redis:
+    image: redis:8-alpine
+    container_name: tazkara-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes
+    restart: unless-stopped
+    networks:
+      - tazkara-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # Celery Worker for parallel transcription
+  celery-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tazkara-celery
+    command: celery -A app.workers.celery_app worker --loglevel=info --concurrency=10
+    volumes:
+      - .:/app:delegated
+      - temp-recordings-data:/app/temp_recordings
+      - /app/__pycache__
+    env_file:
+      - .env
+    environment:
+      - PYTHONUNBUFFERED=1
+      - GOOGLE_APPLICATION_CREDENTIALS=/app/windy-nova-471104-p8-d094fdffa8e8.json
+      - REDIS_URL=redis://redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - tazkara-network
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+        reservations:
+          memory: 512M
+
+  # Flower - Celery Monitoring Dashboard (Optional)
+  flower:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tazkara-flower
+    command: celery -A app.workers.celery_app flower --port=5555
+    ports:
+      - "5555:5555"
+    env_file:
+      - .env
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+    depends_on:
+      - redis
+      - celery-worker
+    restart: unless-stopped
+    networks:
+      - tazkara-network
+
+  # FastAPI Backend Service
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      # Enable BuildKit for faster builds
+      args:
+        BUILDKIT_INLINE_CACHE: 1
+    container_name: tazkara-api
+    ports:
+      - "8000:8000"
+    volumes:
+      # Mount source code for hot reload during development
+      - .:/app:delegated
+      # Mount recordings directory
+      - recordings-data:/app/recordings
+      - temp-recordings-data:/app/temp_recordings
+      # Prevent overwriting Python cache
+      - /app/__pycache__
+      - /app/.pytest_cache
+    env_file:
+      - .env
+    environment:
+      - PYTHONUNBUFFERED=1
+      - ENVIRONMENT=development
+      - LOG_LEVEL=info
+      # Google Cloud credentials
+      - GOOGLE_APPLICATION_CREDENTIALS=/app/windy-nova-471104-p8-d094fdffa8e8.json
+      # OpenAI API key
+      - OPENAI_API_KEY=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
+      # PulseAudio server on host (set to your Mac's IP)
+      - PULSE_SERVER=tcp:host.docker.internal:4713
+      # Redis connection
+      - REDIS_URL=redis://redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - tazkara-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    # Security options
+    security_opt:
+      - no-new-privileges:true
+    # Resource limits (optional, adjust as needed)
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+        reservations:
+          memory: 512M
+
+networks:
+  tazkara-network:
+    driver: bridge
+    name: tazkara-network
+
+  # Optional: Recording service that runs on host (not in Docker)
+  # Use this for microphone access on macOS
+  # Run: docker-compose up api (without recorder)
+  # Or run recorder locally: python -m uvicorn app:app --host 0.0.0.0 --port 8001
+
+volumes:
+  recordings-data:
+    driver: local
+  temp-recordings-data:
+    driver: local
+  redis-data:
+    driver: local

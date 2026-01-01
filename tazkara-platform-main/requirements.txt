@@ -1,0 +1,54 @@
+# Web Framework
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+python-multipart==0.0.6  # Required for file uploads
+
+# Supabase Integration
+supabase==2.24.0
+websockets>=14.0  # Required for realtime module
+
+# Environment Variables
+python-dotenv==1.0.0
+
+# Audio Processing
+sounddevice==0.4.6
+soundfile==0.12.1
+webrtcvad==2.0.10  # Voice Activity Detection
+numpy>=1.24.0
+
+# Google Cloud Services
+google-cloud-speech==2.23.0
+google-generativeai>=0.3.0  # Google Gemini AI
+
+# Development Dependencies
+pytest==7.4.3
+pytest-asyncio==0.21.1
+pytest-cov==4.1.0
+httpx>=0.26.0  # For testing FastAPI endpoints (compatible with supabase)
+
+# Code Quality
+black==23.12.0
+flake8==6.1.0
+isort==5.13.2
+mypy==1.7.1
+
+# Pre-commit Hooks
+pre-commit==3.5.0
+
+# Type Stubs
+types-requests==2.31.0.10
+types-redis>=4.6.0
+openai
+
+# Azure Speech Services (for Uplift AI)
+azure-cognitiveservices-speech==1.35.0
+
+# Redis (for job queuing)
+redis>=5.0.0
+
+# Celery (for parallel background workers)
+celery[redis]==5.3.6
+flower==2.0.1  # Celery monitoring dashboard
+
+# SSE (Server-Sent Events for real-time streaming)
+sse-starlette==2.1.0

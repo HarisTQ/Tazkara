@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tazkara - Recording & Transcription Flow Test</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>Tazkara Flow Tester</h1>
+            <p>Test Recording, Chunking, Celery & Transcription</p>
+        </header>
+
+        <!-- Flow Diagram -->
+        <div class="flow-diagram">
+            <div class="flow-step" id="step-auth">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                    <h3>Authentication</h3>
+                    <p>Login with Google</p>
+                </div>
+                <div class="step-status" id="auth-status">Pending</div>
+            </div>
+            <div class="flow-arrow">→</div>
+
+            <div class="flow-step" id="step-settings">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                    <h3>Settings</h3>
+                    <p>Provider & API Key</p>
+                </div>
+                <div class="step-status" id="settings-status">Pending</div>
+            </div>
+            <div class="flow-arrow">→</div>
+
+            <div class="flow-step" id="step-session">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                    <h3>Session</h3>
+                    <p>Start Recording</p>
+                </div>
+                <div class="step-status" id="session-status">Pending</div>
+            </div>
+            <div class="flow-arrow">→</div>
+
+            <div class="flow-step" id="step-chunks">
+                <div class="step-number">4</div>
+                <div class="step-content">
+                    <h3>Chunks</h3>
+                    <p>Upload Audio</p>
+                </div>
+                <div class="step-status" id="chunks-status">Pending</div>
+            </div>
+            <div class="flow-arrow">→</div>
+
+            <div class="flow-step" id="step-celery">
+                <div class="step-number">5</div>
+                <div class="step-content">
+                    <h3>Celery</h3>
+                    <p>Transcription</p>
+                </div>
+                <div class="step-status" id="celery-status">Pending</div>
+            </div>
+            <div class="flow-arrow">→</div>
+
+            <div class="flow-step" id="step-complete">
+                <div class="step-number">6</div>
+                <div class="step-content">
+                    <h3>Complete</h3>
+                    <p>Final Transcript</p>
+                </div>
+                <div class="step-status" id="complete-status">Pending</div>
+            </div>
+        </div>
+
+        <!-- Main Content Grid -->
+        <div class="main-grid">
+
+            <!-- Step 1: Authentication -->
+            <section class="card" id="auth-section">
+                <h2>Step 1: Authentication</h2>
+                <div class="card-content">
+                    <div class="form-group">
+                        <label>API Base URL</label>
+                        <input type="text" id="api-url" value="http://localhost:8000"
+                            placeholder="http://localhost:8000">
+                    </div>
+                    <div class="form-group">
+                        <label>Access Token</label>
+                        <input type="text" id="access-token" placeholder="Paste your access token here">
+                    </div>
+                    <div class="button-group">
+                        <button class="btn btn-primary" onclick="testConnection()">Test Connection</button>
+                        <button class="btn btn-secondary" onclick="openLogin()">Login with Google</button>
+                    </div>
+                    <div class="result" id="auth-result"></div>
+                </div>
+            </section>
+
+            <!-- Step 2: Transcription Settings -->
+            <section class="card" id="settings-section">
+                <h2>Step 2: Transcription Settings</h2>
+                <div class="card-content">
+                    <div class="form-group">
+                        <label>Provider</label>
+                        <select id="provider">
+                            <option value="openai">OpenAI Whisper</option>
+                            <option value="google">Google Speech</option>
+                            <option value="assemblyai">AssemblyAI</option>
+                            <option value="uplift">Uplift AI</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>API Key (Optional - uses your own key)</label>
+                        <input type="password" id="provider-api-key"
+                            placeholder="sk-xxx or leave empty for system default">
+                    </div>
+                    <div class="button-group">
+                        <button class="btn btn-primary" onclick="getSettings()">Get Current Settings</button>
+                        <button class="btn btn-success" onclick="saveSettings()">Save Settings</button>
+                    </div>
+                    <div class="result" id="settings-result"></div>
+                </div>
+            </section>
+
+            <!-- Step 3: Recording Session -->
+            <section class="card" id="session-section">
+                <h2>Step 3: Recording Session</h2>
+                <div class="card-content">
+                    <div class="session-info" id="session-info" style="display: none;">
+                        <div class="info-item">
+                            <span class="label">Session ID:</span>
+                            <span class="value" id="current-session-id">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="label">Recording ID:</span>
+                            <span class="value" id="current-recording-id">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="label">Status:</span>
+                            <span class="value" id="current-session-status">-</span>
+                        </div>
+                    </div>
+                    <div class="button-group">
+                        <button class="btn btn-primary" onclick="startSession()">Start New Session</button>
+                        <button class="btn btn-secondary" onclick="getSessionStatus()">Refresh Status</button>
+                        <button class="btn btn-danger" onclick="deleteSession()">Delete Session</button>
+                    </div>
+                    <div class="result" id="session-result"></div>
+                </div>
+            </section>
+
+            <!-- Step 4: Chunk Upload -->
+            <section class="card" id="chunks-section">
+                <h2>Step 4: Upload Chunks</h2>
+                <div class="card-content">
+                    <div class="form-group">
+                        <label>Audio File</label>
+                        <input type="file" id="audio-file" accept="audio/*">
+                    </div>
+                    <div class="form-group">
+                        <label>Chunk Number</label>
+                        <input type="number" id="chunk-number" value="1" min="1">
+                    </div>
+                    <div class="form-group">
+                        <label>Duration (ms)</label>
+                        <input type="number" id="chunk-duration" value="30000">
+                    </div>
+                    <div class="button-group">
+                        <button class="btn btn-primary" onclick="uploadChunk()">Upload Chunk</button>
+                        <button class="btn btn-secondary" onclick="getChunks()">View All Chunks</button>
+                    </div>
+
+                    <!-- Chunks List -->
+                    <div class="chunks-list" id="chunks-list"></div>
+
+                    <div class="result" id="chunks-result"></div>
+                </div>
+            </section>
+
+            <!-- Step 5: Celery Status -->
+            <section class="card" id="celery-section">
+                <h2>Step 5: Celery Worker Status</h2>
+                <div class="card-content">
+                    <div class="celery-info">
+                        <div class="info-item">
+                            <span class="label">Transcription Progress:</span>
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="transcription-progress" style="width: 0%"></div>
+                            </div>
+                            <span class="value" id="progress-text">0%</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="label">Chunks Transcribed:</span>
+                            <span class="value" id="chunks-transcribed">0 / 0</span>
+                        </div>
+                    </div>
+                    <div class="button-group">
+                        <button class="btn btn-primary" onclick="checkProgress()">Check Progress</button>
+                        <button class="btn btn-secondary" onclick="openFlower()">Open Flower Dashboard</button>
+                    </div>
+                    <div class="result" id="celery-result"></div>
+                </div>
+            </section>
+
+            <!-- Step 6: Complete & Result -->
+            <section class="card" id="complete-section">
+                <h2>Step 6: Complete Session</h2>
+                <div class="card-content">
+                    <div class="button-group">
+                        <button class="btn btn-success" onclick="completeSession()">Complete & Merge</button>
+                    </div>
+
+                    <div class="transcript-box" id="transcript-box" style="display: none;">
+                        <h3>Final Transcript</h3>
+                        <div class="transcript-text" id="final-transcript"></div>
+                        <div class="transcript-meta">
+                            <span>Duration: <strong id="total-duration">-</strong></span>
+                            <span>Chunks: <strong id="total-chunks">-</strong></span>
+                        </div>
+                    </div>
+
+                    <div class="result" id="complete-result"></div>
+                </div>
+            </section>
+
+        </div>
+
+        <!-- Console Log -->
+        <section class="console-section">
+            <div class="console-header">
+                <h3>API Console</h3>
+                <button class="btn btn-small" onclick="clearConsole()">Clear</button>
+            </div>
+            <div class="console" id="console"></div>
+        </section>
+
+        <!-- Config Info -->
+        <section class="config-section">
+            <h3>Chunk Configuration</h3>
+            <div id="chunk-config">Loading...</div>
+            <button class="btn btn-small" onclick="getChunkConfig()">Refresh Config</button>
+        </section>
+
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
